@@ -1463,6 +1463,7 @@ fn get_resolved_typescript_config(
 fn get_resolved_markdown_config(
   options: &FmtOptionsConfig,
 ) -> dprint_plugin_markdown::configuration::Configuration {
+  use deno_config::deno_json::NewLineKind;
   let mut builder =
     dprint_plugin_markdown::configuration::ConfigurationBuilder::new();
 
@@ -1486,12 +1487,32 @@ fn get_resolved_markdown_config(
     });
   }
 
+  if let Some(new_line_kind) = options.new_line_kind {
+    builder.new_line_kind(match new_line_kind {
+      NewLineKind::Auto => dprint_core::configuration::NewLineKind::Auto,
+      NewLineKind::CarriageReturnLineFeed => {
+        dprint_core::configuration::NewLineKind::CarriageReturnLineFeed
+      }
+      NewLineKind::LineFeed => {
+        dprint_core::configuration::NewLineKind::LineFeed
+      }
+      NewLineKind::System => {
+        if cfg!(windows) {
+          dprint_core::configuration::NewLineKind::CarriageReturnLineFeed
+        } else {
+          dprint_core::configuration::NewLineKind::LineFeed
+        }
+      }
+    });
+  }
+
   builder.build()
 }
 
 fn get_resolved_json_config(
   options: &FmtOptionsConfig,
 ) -> dprint_plugin_json::configuration::Configuration {
+  use deno_config::deno_json::NewLineKind;
   let mut builder =
     dprint_plugin_json::configuration::ConfigurationBuilder::new();
 
@@ -1509,19 +1530,53 @@ fn get_resolved_json_config(
     builder.indent_width(indent_width);
   }
 
+  if let Some(new_line_kind) = options.new_line_kind {
+    builder.new_line_kind(match new_line_kind {
+      NewLineKind::Auto => dprint_core::configuration::NewLineKind::Auto,
+      NewLineKind::CarriageReturnLineFeed => {
+        dprint_core::configuration::NewLineKind::CarriageReturnLineFeed
+      }
+      NewLineKind::LineFeed => {
+        dprint_core::configuration::NewLineKind::LineFeed
+      }
+      NewLineKind::System => {
+        if cfg!(windows) {
+          dprint_core::configuration::NewLineKind::CarriageReturnLineFeed
+        } else {
+          dprint_core::configuration::NewLineKind::LineFeed
+        }
+      }
+    });
+  }
+
   builder.build()
 }
 
 fn get_resolved_malva_config(
   options: &FmtOptionsConfig,
 ) -> malva::config::FormatOptions {
+  use deno_config::deno_json::NewLineKind;
   use malva::config::*;
+
+  let line_break = match options.new_line_kind {
+    Some(NewLineKind::CarriageReturnLineFeed) => LineBreak::Crlf,
+    Some(NewLineKind::System) => {
+      if cfg!(windows) {
+        LineBreak::Crlf
+      } else {
+        LineBreak::Lf
+      }
+    }
+    Some(NewLineKind::LineFeed) | Some(NewLineKind::Auto) | None => {
+      LineBreak::Lf
+    }
+  };
 
   let layout_options = LayoutOptions {
     print_width: options.line_width.unwrap_or(80) as usize,
     use_tabs: options.use_tabs.unwrap_or_default(),
     indent_width: options.indent_width.unwrap_or(2) as usize,
-    line_break: LineBreak::Lf,
+    line_break,
   };
 
   let language_options = LanguageOptions {
@@ -1571,13 +1626,28 @@ fn get_resolved_malva_config(
 fn get_resolved_markup_fmt_config(
   options: &FmtOptionsConfig,
 ) -> markup_fmt::config::FormatOptions {
+  use deno_config::deno_json::NewLineKind;
   use markup_fmt::config::*;
+
+  let line_break = match options.new_line_kind {
+    Some(NewLineKind::CarriageReturnLineFeed) => LineBreak::Crlf,
+    Some(NewLineKind::System) => {
+      if cfg!(windows) {
+        LineBreak::Crlf
+      } else {
+        LineBreak::Lf
+      }
+    }
+    Some(NewLineKind::LineFeed) | Some(NewLineKind::Auto) | None => {
+      LineBreak::Lf
+    }
+  };
 
   let layout_options = LayoutOptions {
     print_width: options.line_width.unwrap_or(80) as usize,
     use_tabs: options.use_tabs.unwrap_or_default(),
     indent_width: options.indent_width.unwrap_or(2) as usize,
-    line_break: LineBreak::Lf,
+    line_break,
   };
 
   // Start from the shared embedded defaults, then override for
@@ -1683,12 +1753,27 @@ fn resolved_angular_next_control_flow_same_line(
 fn get_resolved_yaml_config(
   options: &FmtOptionsConfig,
 ) -> pretty_yaml::config::FormatOptions {
+  use deno_config::deno_json::NewLineKind;
   use pretty_yaml::config::*;
+
+  let line_break = match options.new_line_kind {
+    Some(NewLineKind::CarriageReturnLineFeed) => LineBreak::Crlf,
+    Some(NewLineKind::System) => {
+      if cfg!(windows) {
+        LineBreak::Crlf
+      } else {
+        LineBreak::Lf
+      }
+    }
+    Some(NewLineKind::LineFeed) | Some(NewLineKind::Auto) | None => {
+      LineBreak::Lf
+    }
+  };
 
   let layout_options = LayoutOptions {
     print_width: options.line_width.unwrap_or(80) as usize,
     indent_width: options.indent_width.unwrap_or(2) as usize,
-    line_break: LineBreak::Lf,
+    line_break,
   };
 
   let language_options = LanguageOptions {
